@@ -1,3 +1,5 @@
+import architectureImageUrl from '../assets/images/architecture_topology_1798565778468.jpg';
+
 export type AccentTone = 'cyan' | 'emerald' | 'rose' | 'amber';
 
 export type ScreenCategory =
@@ -104,8 +106,7 @@ export interface OperationalScreenSpec {
   shards?: string[];
 }
 
-export const ARCHITECTURE_IMAGE_URL =
-  '/src/assets/images/architecture_topology_1798565778468.jpg';
+export const ARCHITECTURE_IMAGE_URL = architectureImageUrl;
 
 export const SLIDES: SlideMeta[] = [
   { id: 'overview', index: 0, code: '01', title: 'Overview' },
