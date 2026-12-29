@@ -1,0 +1,964 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verum Prime — Interactive Project Slideshow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: '#00f2ff',
+            'primary-dim': '#00ced9',
+            emerald: '#00ffa3',
+            danger: '#ef4444',
+            bg: '#0a0e17',
+            surface: '#0f131c',
+            card: '#161b26',
+            border: '#232d42',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0e17;
+      color: #dfe2ef;
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .cyber-grid {
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(0, 242, 255, 0.10), transparent 55%),
+        radial-gradient(circle, rgba(0, 242, 255, 0.07) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px;
+    }
+    .glass {
+      background: rgba(18, 24, 38, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(58, 73, 75, 0.55);
+    }
+    .glow-cyan {
+      box-shadow: 0 0 28px rgba(0, 242, 255, 0.16);
+    }
+    .glow-danger {
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.20);
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: translateY(14px) scale(0.992);
+      pointer-events: none;
+      transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1), transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    @keyframes scanline {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(600%); }
+    }
+    .scanline::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; top: 0;
+      height: 80px;
+      background: linear-gradient(to bottom, transparent, rgba(0, 242, 255, 0.06), transparent);
+      animation: scanline 6s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .pulse-dot { animation: pulseDot 2s ease-in-out infinite; }
+    .nav-pill::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="cyber-grid flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- Top Navigation Chrome -->
+  <header class="h-14 shrink-0 px-6 border-b border-border/80 bg-[#0a0e17]/90 backdrop-blur-md flex items-center justify-between z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-primary/15 border border-primary/40 flex items-center justify-center glow-cyan">
+        <span class="material-symbols-outlined text-primary text-[18px]">shield_lock</span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold tracking-tight text-sm text-white">VERUM PRIME</span>
+          <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider rounded bg-primary/15 text-primary border border-primary/30">v1.1 Blueprint</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chapter Pills -->
+    <nav id="chapterNav" class="nav-pill flex items-center gap-1 overflow-x-auto max-w-[660px] px-2">
+      <!-- Populated by JS -->
+    </nav>
+
+    <!-- Playback & Counter -->
+    <div class="flex items-center gap-2.5">
+      <button id="autoplayBtn" onclick="toggleAutoplay()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono border border-border bg-surface hover:border-primary/50 text-slate-300 transition">
+        <span id="autoplayIcon" class="material-symbols-outlined text-[15px] text-primary">play_arrow</span>
+        <span id="autoplayLabel">AUTO</span>
+      </button>
+      <div class="px-2.5 py-1 rounded-md bg-surface border border-border font-mono text-xs text-slate-300">
+        <span id="slideNum" class="text-primary font-bold">01</span>
+        <span class="text-slate-500"> / 09</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Slide Stage -->
+  <main class="relative flex-1 overflow-hidden">
+
+    <!-- SLIDE 1: TITLE & THESIS -->
+    <section class="slide active px-12 py-8 flex items-center justify-between gap-10 scanline" data-title="Overview">
+      <div class="max-w-2xl space-y-6 z-10">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/30 text-primary font-mono text-xs tracking-wider uppercase">
+          <span class="w-2 h-2 rounded-full bg-primary pulse-dot"></span>
+          Quantum-Resistant Immutable Financial Ecosystem
+        </div>
+        <h1 class="text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
+          Absolute Truth.<br>
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#00f2ff] via-[#74f5ff] to-[#00ffa3]">
+            That Which Cannot Be Falsified.
+          </span>
+        </h1>
+        <p class="text-base text-slate-300 leading-relaxed max-w-xl">
+          Verum Prime replaces probabilistic, siloed legacy finance with a self-sustaining financial organism—uniting hardware-baked attestation, post-quantum cryptography, and an autonomous Steward AI immune system.
+        </p>
+
+        <div class="grid grid-cols-3 gap-3 pt-2">
+          <div class="glass rounded-xl p-3.5">
+            <div class="font-mono text-[11px] text-primary uppercase tracking-wider mb-1">14 Interfaces</div>
+            <div class="text-sm font-semibold text-white">Full Operational Suite</div>
+            <div class="text-xs text-slate-400 mt-0.5">Command, AI, Audit &amp; Onboarding</div>
+          </div>
+          <div class="glass rounded-xl p-3.5">
+            <div class="font-mono text-[11px] text-emerald uppercase tracking-wider mb-1">Zero-Trust HSM</div>
+            <div class="text-sm font-semibold text-white">Hardware Attested</div>
+            <div class="text-xs text-slate-400 mt-0.5">PQC signatures &amp; GPS locking</div>
+          </div>
+          <div class="glass rounded-xl p-3.5">
+            <div class="font-mono text-[11px] text-amber-300 uppercase tracking-wider mb-1">Steward AI</div>
+            <div class="text-sm font-semibold text-white">Autonomous Defense</div>
+            <div class="text-xs text-slate-400 mt-0.5">Real-time failover &amp; zeroization</div>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center gap-4">
+          <button onclick="goToSlide(1)" class="px-5 py-2.5 rounded-lg bg-primary text-black font-semibold text-sm flex items-center gap-2 hover:bg-[#74f5ff] transition glow-cyan">
+            <span>Begin Presentation</span>
+            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+          </button>
+          <span class="font-mono text-xs text-slate-400">Use <kbd class="px-1.5 py-0.5 rounded bg-surface border border-border text-slate-200">←</kbd> <kbd class="px-1.5 py-0.5 rounded bg-surface border border-border text-slate-200">→</kbd> keys to navigate</span>
+        </div>
+      </div>
+
+      <!-- Right Visual Monolith Card -->
+      <div class="w-[430px] shrink-0 glass rounded-2xl p-6 glow-cyan relative overflow-hidden">
+        <div class="flex items-center justify-between mb-4">
+          <span class="font-mono text-xs text-primary uppercase tracking-widest">ECOSYSTEM ARCHITECTURE</span>
+          <span class="px-2 py-0.5 rounded bg-emerald/15 text-emerald font-mono text-[10px] border border-emerald/30">FIRST TRUTH ACTIVE</span>
+        </div>
+        <div class="space-y-3">
+          <div class="p-3.5 rounded-xl bg-[#0a0e17]/80 border border-border flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-primary">hub</span>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">01. Command &amp; Telemetry</div>
+              <div class="text-xs text-slate-400">Infrastructure &amp; Unified Ecosystem Control</div>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#0a0e17]/80 border border-border flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-lg bg-emerald/15 border border-emerald/30 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-emerald">neurology</span>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">02. Steward AI &amp; Provenance</div>
+              <div class="text-xs text-slate-400">Neural Observation &amp; Weight Integrity</div>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#0a0e17]/80 border border-border flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-rose-400">gpp_maybe</span>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">03. Defense &amp; Failover</div>
+              <div class="text-xs text-slate-400">Escalation, Air-Gap, Hot-Swap &amp; Zeroization</div>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#0a0e17]/80 border border-border flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-sky-400">verified_user</span>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">04. Audit &amp; Onboarding</div>
+              <div class="text-xs text-slate-400">Global Ledger &amp; 5-Step Institution Portal</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: LEGACY VS VERUM PRIME -->
+    <section class="slide px-12 py-7 flex flex-col justify-between" data-title="Architecture">
+      <div class="flex items-end justify-between">
+        <div>
+          <div class="font-mono text-xs text-primary uppercase tracking-widest mb-1">02 / Architectural Paradigm Shift</div>
+          <h2 class="text-3xl font-bold text-white">Legacy Financial Fragment vs. The Verum Monolith</h2>
+        </div>
+        <span class="font-mono text-xs px-3 py-1 rounded-full bg-surface border border-border text-slate-300">Comparative Security Topology</span>
+      </div>
+
+      <div class="grid grid-cols-12 gap-6 items-center flex-1 py-4">
+        <!-- Diagram Image -->
+        <div class="col-span-7 glass rounded-2xl p-3 glow-cyan h-[470px] flex items-center justify-center overflow-hidden">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAOubkaKmkSXRVeeKJhVwF_fgJXS_C-g7-TJ74ovPWaNd84c1osXeO6u6Tf0MbKIRghfad1tZAJ9t9u6em7LgA1oyA3GHlA0ZyARvsrvc-tB2_jWLDpVmt_NK8VAsC2M8-KDkcG8eG2ybuFl_xuQEAwZs2vJWVIHDuP3FWHEy05_GvNtvPZZ_c3sOMIQmso94rpvYNJpoPtT3fWYsTizFLMZsrEYo1LvymMRyOMcouHQuEm80c" alt="Legacy vs Verum Prime Architecture Diagram" class="w-full h-full object-contain rounded-xl" data-stitch-original-src="7b2383ebc34e66f1===../assets/06a7f09b799c67f278bfe1f1197a16e2d0c4e378dae6f35a32c76c477adfb4a3.jpg">
+        </div>
+
+        <!-- Comparison Breakdown -->
+        <div class="col-span-5 space-y-4">
+          <div class="glass rounded-xl p-5 border-l-4 border-l-slate-500">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-xs uppercase tracking-wider text-slate-400">Legacy Systems</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">PROBABILISTIC</span>
+            </div>
+            <ul class="space-y-2 text-sm text-slate-300">
+              <li class="flex items-center gap-2"><span class="material-symbols-outlined text-rose-400 text-[16px]">close</span> Siloed databases &amp; centralized trust bottlenecks</li>
+              <li class="flex items-center gap-2"><span class="material-symbols-outlined text-rose-400 text-[16px]">close</span> SQL injection &amp; perimeter attack surfaces</li>
+              <li class="flex items-center gap-2"><span class="material-symbols-outlined text-rose-400 text-[16px]">close</span> Human-in-the-loop incident response latency</li>
+            </ul>
+          </div>
+
+          <div class="glass rounded-xl p-5 border-l-4 border-l-primary glow-cyan">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-xs uppercase tracking-wider text-primary">Verum Prime</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30">MATHEMATICAL</span>
+            </div>
+            <ul class="space-y-2 text-sm text-slate-100">
+              <li class="flex items-center gap-2"><span class="material-symbols-outlined text-emerald text-[16px]">check_circle</span> Unified hexagonal mesh of Secure Enclaves</li>
+              <li class="flex items-center gap-2"><span class="material-symbols-outlined text-emerald text-[16px]">check_circle</span> Quantum-resistant PQC signatures &amp; hardware attestation</li>
+              <li class="flex items-center gap-2"><span class="material-symbols-outlined text-emerald text-[16px]">check_circle</span> Autonomous Steward AI immune containment</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: COMMAND & TELEMETRY -->
+    <section class="slide px-12 py-7 flex flex-col justify-between" data-title="Command">
+      <div class="flex items-end justify-between">
+        <div>
+          <div class="font-mono text-xs text-primary uppercase tracking-widest mb-1">03 / Real-Time Operations</div>
+          <h2 class="text-3xl font-bold text-white">Infrastructure &amp; Unified Ecosystem Command</h2>
+        </div>
+        <span class="font-mono text-xs px-3 py-1 rounded-full bg-emerald/10 border border-emerald/30 text-emerald">IMMUNE RESPONSE ACTIVE</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-6 flex-1 py-5">
+        <!-- Card 1: Infrastructure Command Center -->
+        <div class="glass rounded-2xl p-6 flex flex-col justify-between glow-cyan">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-2.5 py-1 rounded bg-primary/15 text-primary font-mono text-xs border border-primary/30">SCREEN 01</span>
+              <span class="material-symbols-outlined text-primary">dns</span>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">Infrastructure Command Center</h3>
+            <p class="text-sm text-slate-300 leading-relaxed mb-4">
+              Translates the core Python escrow &amp; GPS node simulation into a live security console. Visualizes immediate immune lockdown—such as global banning of compromised node <code class="font-mono text-primary text-xs">HW_ID_SCAMMER_00</code>.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 mb-4">
+              <div class="p-3 rounded-lg bg-[#0a0e17]/80 border border-border">
+                <div class="font-mono text-[10px] text-slate-400 uppercase">Escrow State</div>
+                <div class="text-sm font-mono font-bold text-emerald mt-0.5">HELD / FROZEN</div>
+              </div>
+              <div class="p-3 rounded-lg bg-[#0a0e17]/80 border border-border">
+                <div class="font-mono text-[10px] text-slate-400 uppercase">Node Integrity</div>
+                <div class="text-sm font-mono font-bold text-primary mt-0.5">HMAC-SHA256</div>
+              </div>
+            </div>
+          </div>
+          <button onclick="openPreview(&#39;../screens/e85d7790d8124a65a4db116935c16af0/index.html&#39;, &#39;Infrastructure Command Center&#39;)" class="w-full py-2.5 rounded-lg bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary font-mono text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <span class="material-symbols-outlined text-[16px]">open_in_full</span>
+            LAUNCH LIVE SCREEN PREVIEW
+          </button>
+        </div>
+
+        <!-- Card 2: Unified Ecosystem Command -->
+        <div class="glass rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-2.5 py-1 rounded bg-emerald/15 text-emerald font-mono text-xs border border-emerald/30">SCREEN 02</span>
+              <span class="material-symbols-outlined text-emerald">public</span>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">Unified Ecosystem Command</h3>
+            <p class="text-sm text-slate-300 leading-relaxed mb-4">
+              Executive mission control aggregating global enclave health, cross-border settlement throughput, and real-time cryptographic consensus across the entire Verum Prime mesh.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 mb-4">
+              <div class="p-3 rounded-lg bg-[#0a0e17]/80 border border-border">
+                <div class="font-mono text-[10px] text-slate-400 uppercase">Consensus</div>
+                <div class="text-sm font-mono font-bold text-white mt-0.5">99.9998% SYNC</div>
+              </div>
+              <div class="p-3 rounded-lg bg-[#0a0e17]/80 border border-border">
+                <div class="font-mono text-[10px] text-slate-400 uppercase">PQC Layer</div>
+                <div class="text-sm font-mono font-bold text-emerald mt-0.5">ML-KEM-1024</div>
+              </div>
+            </div>
+          </div>
+          <button onclick="openPreview(&#39;../screens/4c051295d33e4cbeba3fe514a2dbbfcb/index.html&#39;, &#39;Unified Ecosystem Command&#39;)" class="w-full py-2.5 rounded-lg bg-surface hover:bg-border border border-border text-white font-mono text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <span class="material-symbols-outlined text-[16px]">open_in_full</span>
+            LAUNCH LIVE SCREEN PREVIEW
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: STEWARD AI & PROVENANCE -->
+    <section class="slide px-12 py-7 flex flex-col justify-between" data-title="Steward AI">
+      <div class="flex items-end justify-between">
+        <div>
+          <div class="font-mono text-xs text-primary uppercase tracking-widest mb-1">04 / Autonomous Immune System &amp; Section 5.2</div>
+          <h2 class="text-3xl font-bold text-white">Steward AI Observation &amp; Training Provenance</h2>
+        </div>
+        <span class="font-mono text-xs px-3 py-1 rounded-full bg-primary/15 border border-primary/30 text-primary">WEIGHT INTEGRITY VERIFIED</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-6 flex-1 py-5">
+        <div class="glass rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="font-mono text-xs text-primary uppercase">Neural Observation Deck</span>
+              <span class="material-symbols-outlined text-primary">psychology</span>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">Steward AI Neural Observation Deck</h3>
+            <p class="text-sm text-slate-300 leading-relaxed mb-4">
+              Visualizes the internal cognitive state of the ecosystem’s autonomous guardian. Monitors anomaly heuristics, enclave latency spikes, and self-healing containment decisions in real time.
+            </p>
+            <div class="p-3.5 rounded-xl bg-[#0a0e17]/80 border border-border space-y-2">
+              <div class="flex justify-between text-xs font-mono">
+                <span class="text-slate-400">AUTONOMOUS CONTAINMENT</span>
+                <span class="text-emerald">ARMED</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full w-[94%] bg-gradient-to-r from-primary to-emerald"></div>
+              </div>
+            </div>
+          </div>
+          <button onclick="openPreview(&#39;../screens/b224a42fe3d640059d5d814b0efb70ea/index.html&#39;, &#39;Steward AI Neural Observation Deck&#39;)" class="w-full mt-4 py-2.5 rounded-lg bg-surface hover:bg-border border border-border text-white font-mono text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <span class="material-symbols-outlined text-[16px]">open_in_full</span>
+            LAUNCH LIVE SCREEN PREVIEW
+          </button>
+        </div>
+
+        <div class="glass rounded-2xl p-6 flex flex-col justify-between glow-cyan border-primary/40">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="font-mono text-xs text-emerald uppercase">Section 5.2 • Cryptographic Audit</span>
+              <span class="material-symbols-outlined text-emerald">fingerprint</span>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">Training Pipeline Provenance Audit</h3>
+            <p class="text-sm text-slate-300 leading-relaxed mb-4">
+              Proves mathematically that Steward AI’s decision weights have never been poisoned or tampered with since genesis training—anchoring every dataset hash and epoch checkpoint to the First Truth.
+            </p>
+            <div class="p-3.5 rounded-xl bg-[#0a0e17]/80 border border-border space-y-1.5 font-mono text-xs">
+              <div class="flex justify-between"><span class="text-slate-400">MODEL_HASH</span><span class="text-primary">0x9f8a...41c2</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">ATTESTATION</span><span class="text-emerald">VALID (100% MATCH)</span></div>
+            </div>
+          </div>
+          <button onclick="openPreview(&#39;../screens/fda5b9409b6e494ebddae85b4aa23cf8/index.html&#39;, &#39;Training Pipeline Provenance Audit&#39;)" class="w-full mt-4 py-2.5 rounded-lg bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary font-mono text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <span class="material-symbols-outlined text-[16px]">open_in_full</span>
+            LAUNCH LIVE SCREEN PREVIEW
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: DEFENSE & ESCALATION PROTOCOLS (INTERACTIVE TABS) -->
+    <section class="slide px-12 py-7 flex flex-col justify-between" data-title="Protocols">
+      <div class="flex items-end justify-between">
+        <div>
+          <div class="font-mono text-xs text-primary uppercase tracking-widest mb-1">05 / High-Stakes Continuity (Sections 8.2, 8.3, 8.5)</div>
+          <h2 class="text-3xl font-bold text-white">Defense, Air-Gap &amp; Failover Protocols</h2>
+        </div>
+        <div class="flex gap-2" id="protocolTabs">
+          <button onclick="selectProtocol(0)" class="proto-tab px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-primary text-black">8.5 Escalation</button>
+          <button onclick="selectProtocol(1)" class="proto-tab px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-surface border border-border text-slate-300">8.2 Air-Gap</button>
+          <button onclick="selectProtocol(2)" class="proto-tab px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-surface border border-border text-slate-300">8.3 Failover</button>
+        </div>
+      </div>
+
+      <div id="protocolPanel" class="glass rounded-2xl p-8 flex-1 my-5 grid grid-cols-12 gap-8 items-center glow-cyan">
+        <!-- Populated dynamically by selectProtocol() -->
+      </div>
+    </section>
+
+    <!-- SLIDE 6: ACTIVE ZEROIZATION -->
+    <section class="slide px-12 py-7 flex flex-col justify-between" data-title="Zeroization">
+      <div class="flex items-end justify-between">
+        <div>
+          <div class="font-mono text-xs text-rose-400 uppercase tracking-widest mb-1">06 / Section 3.3 • Absolute Last Line of Defense</div>
+          <h2 class="text-3xl font-bold text-white">Active Zeroization Alert Protocol</h2>
+        </div>
+        <span class="font-mono text-xs px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-400 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-rose-500 pulse-dot"></span>
+          PHYSICAL BREACH SUICIDE SWITCH
+        </span>
+      </div>
+
+      <div class="glass rounded-2xl p-8 flex-1 my-5 border-rose-500/40 glow-danger grid grid-cols-12 gap-8 items-center">
+        <div class="col-span-7 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded bg-rose-500/15 border border-rose-500/30 text-rose-300 font-mono text-xs">
+            <span class="material-symbols-outlined text-[16px]">warning</span>
+            CHASSIS TAMPER DETECTED — AUTONOMOUS KEY PURGE
+          </div>
+          <h3 class="text-2xl font-bold text-white">Zero Compromises on Physical Integrity</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            The moment a physical intrusion is detected on an enclave chassis, Verum Prime executes an irreversible hardware zeroization sequence—wiping volatile cryptographic material in milliseconds so no attacker can ever extract First Truth keys.
+          </p>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-xl bg-[#0a0e17]/90 border border-rose-500/30">
+              <div class="font-mono text-[10px] text-rose-300 uppercase">Purge Latency</div>
+              <div class="text-lg font-mono font-bold text-white mt-0.5">&lt; 4.2 ms</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-[#0a0e17]/90 border border-rose-500/30">
+              <div class="font-mono text-[10px] text-rose-300 uppercase">HSM State</div>
+              <div class="text-lg font-mono font-bold text-rose-400 mt-0.5">ZEROIZED</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-[#0a0e17]/90 border border-rose-500/30">
+              <div class="font-mono text-[10px] text-rose-300 uppercase">Mesh Quorum</div>
+              <div class="text-lg font-mono font-bold text-emerald mt-0.5">PRESERVED</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-span-5 flex flex-col justify-between h-full bg-[#0a0e17]/80 rounded-xl p-6 border border-rose-500/30">
+          <div class="space-y-3">
+            <div class="font-mono text-xs text-rose-400 uppercase tracking-wider">Zeroization Sequence</div>
+            <div class="text-xs font-mono text-slate-300 space-y-2">
+              <div class="flex justify-between border-b border-border/60 pb-1.5"><span>[01] Tamper Mesh Voltage Drop</span><span class="text-rose-400">DETECTED</span></div>
+              <div class="flex justify-between border-b border-border/60 pb-1.5"><span>[02] Enclave Network Sever</span><span class="text-rose-400">ISOLATED</span></div>
+              <div class="flex justify-between border-b border-border/60 pb-1.5"><span>[03] Master Key Overwrite</span><span class="text-emerald">COMPLETE</span></div>
+              <div class="flex justify-between"><span>[04] Quorum Failover</span><span class="text-primary">REROUTED</span></div>
+            </div>
+          </div>
+          <button onclick="openPreview(&#39;../screens/f8bddab48aab458bb6e36f13a38ebdc3/index.html&#39;, &#39;Active Zeroization Alert Protocol&#39;)" class="w-full py-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 font-mono text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <span class="material-symbols-outlined text-[16px]">open_in_full</span>
+            LAUNCH ZEROIZATION PROTOCOL
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: GLOBAL LEDGER AUDIT EXPLORER -->
+    <section class="slide px-12 py-7 flex flex-col justify-between" data-title="Ledger Audit">
+      <div class="flex items-end justify-between">
+        <div>
+          <div class="font-mono text-xs text-primary uppercase tracking-widest mb-1">07 / Radical Transparency</div>
+          <h2 class="text-3xl font-bold text-white">Global Ledger Audit Explorer</h2>
+        </div>
+        <span class="font-mono text-xs px-3 py-1 rounded-full bg-emerald/10 border border-emerald/30 text-emerald">IMMUTABLE FIRST TRUTH</span>
+      </div>
+
+      <div class="glass rounded-2xl p-8 flex-1 my-5 grid grid-cols-12 gap-8 items-center glow-cyan">
+        <div class="col-span-7 space-y-4">
+          <h3 class="text-2xl font-bold text-white">Unchallengeable Cryptographic Verification</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Every transaction, state transition, and enclave attestation is permanently verifiable in the Global Ledger Audit Explorer. Regulators and member institutions inspect live block proofs without trusting any intermediary.
+          </p>
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div class="p-4 rounded-xl bg-[#0a0e17]/80 border border-border">
+              <div class="font-mono text-xs text-primary mb-1">Immutable Stream</div>
+              <div class="text-xs text-slate-400">Real-time block finality with PQC Merkle proofs</div>
+            </div>
+            <div class="p-4 rounded-xl bg-[#0a0e17]/80 border border-border">
+              <div class="font-mono text-xs text-emerald mb-1">Zero-Knowledge Audits</div>
+              <div class="text-xs text-slate-400">Verify compliance without exposing proprietary payloads</div>
+            </div>
+          </div>
+          <div class="pt-2">
+            <button onclick="openPreview(&#39;../screens/f18aaad947dc4ff08d4da0d6390f3a52/index.html&#39;, &#39;Global Ledger Audit Explorer&#39;)" class="px-5 py-2.5 rounded-lg bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary font-mono text-xs font-semibold inline-flex items-center gap-2 transition">
+              <span class="material-symbols-outlined text-[16px]">open_in_full</span>
+              LAUNCH AUDIT EXPLORER
+            </button>
+          </div>
+        </div>
+        <div class="col-span-5 bg-[#0a0e17]/90 rounded-xl p-5 border border-border font-mono text-xs space-y-3">
+          <div class="flex items-center justify-between text-slate-400 border-b border-border pb-2">
+            <span>RECENT VERIFIED BLOCKS</span>
+            <span class="text-emerald">● LIVE</span>
+          </div>
+          <div class="p-2.5 rounded bg-surface border border-border/70 flex justify-between">
+            <span class="text-primary">#948,201</span>
+            <span class="text-slate-300">PQC_SIG_OK</span>
+            <span class="text-emerald">0.4ms</span>
+          </div>
+          <div class="p-2.5 rounded bg-surface border border-border/70 flex justify-between">
+            <span class="text-primary">#948,200</span>
+            <span class="text-slate-300">HSM_ATTEST</span>
+            <span class="text-emerald">0.3ms</span>
+          </div>
+          <div class="p-2.5 rounded bg-surface border border-border/70 flex justify-between">
+            <span class="text-primary">#948,199</span>
+            <span class="text-slate-300">SETTLEMENT</span>
+            <span class="text-emerald">0.5ms</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: INSTITUTIONAL ONBOARDING WORKFLOW -->
+    <section class="slide px-12 py-7 flex flex-col justify-between" data-title="Onboarding">
+      <div class="flex items-end justify-between">
+        <div>
+          <div class="font-mono text-xs text-primary uppercase tracking-widest mb-1">08 / 5-Stage Member Portal</div>
+          <h2 class="text-3xl font-bold text-white">Institutional Onboarding Workflow</h2>
+        </div>
+        <span class="font-mono text-xs px-3 py-1 rounded-full bg-surface border border-border text-slate-300">Click any stage to inspect</span>
+      </div>
+
+      <div class="flex-1 flex flex-col justify-center gap-5 my-4">
+        <!-- 5 Step Selector -->
+        <div class="grid grid-cols-5 gap-3" id="onboardSteps">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Active Stage Detail -->
+        <div id="onboardDetail" class="glass rounded-2xl p-6 flex items-center justify-between gap-8 glow-cyan">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: COMPLETE PROJECT MATRIX -->
+    <section class="slide px-12 py-6 flex flex-col justify-between" data-title="Index">
+      <div class="flex items-end justify-between">
+        <div>
+          <div class="font-mono text-xs text-primary uppercase tracking-widest mb-1">09 / Complete Ecosystem Directory</div>
+          <h2 class="text-3xl font-bold text-white">All 14 Screens Ready for Live Inspection</h2>
+        </div>
+        <button onclick="goToSlide(0)" class="px-3.5 py-1.5 rounded-lg bg-surface hover:bg-border border border-border font-mono text-xs text-primary flex items-center gap-1.5 transition">
+          <span class="material-symbols-outlined text-[15px]">replay</span>
+          RESTART DECK
+        </button>
+      </div>
+
+      <div id="matrixGrid" class="grid grid-cols-4 gap-3 flex-1 py-4 content-center">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Control Bar -->
+  <footer class="h-12 shrink-0 px-6 border-t border-border/80 bg-[#0a0e17]/90 backdrop-blur-md flex items-center justify-between z-30">
+    <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+      <span class="w-2 h-2 rounded-full bg-emerald"></span>
+      <span>VERUM PRIME • QUANTUM-RESISTANT INFRASTRUCTURE</span>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button onclick="prevSlide()" class="px-3 py-1 rounded-md bg-surface hover:bg-border border border-border text-xs font-mono text-slate-200 flex items-center gap-1 transition">
+        <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+        PREV
+      </button>
+      <div id="progressDots" class="flex items-center gap-1.5"></div>
+      <button onclick="nextSlide()" class="px-3 py-1 rounded-md bg-primary text-black font-semibold text-xs font-mono flex items-center gap-1 hover:bg-[#74f5ff] transition">
+        NEXT
+        <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Live Interactive Screen Simulation Modal -->
+  <div id="previewModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex-col p-5">
+    <div class="flex items-center justify-between mb-3 px-2">
+      <div class="flex items-center gap-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-primary pulse-dot"></span>
+        <span id="previewTitle" class="font-mono text-sm font-bold text-white">Interactive Screen Simulation</span>
+        <span id="previewBadge" class="px-2 py-0.5 rounded bg-primary/15 border border-primary/30 font-mono text-[10px] text-primary uppercase">LIVE SIMULATION</span>
+      </div>
+      <button onclick="closePreview()" class="px-3 py-1.5 rounded-lg bg-surface hover:bg-rose-500/20 border border-border hover:border-rose-500/50 text-xs font-mono text-slate-200 flex items-center gap-1.5 transition">
+        <span class="material-symbols-outlined text-[16px]">close</span>
+        CLOSE (ESC)
+      </button>
+    </div>
+    <div id="previewBody" class="flex-1 rounded-xl overflow-y-auto border border-primary/40 bg-[#0f131c] shadow-2xl p-6">
+      <!-- Populated dynamically by openPreview() -->
+    </div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let current = 0;
+    let autoplayTimer = null;
+
+    const protocols = [
+      {
+        badge: 'PROTOCOL 8.5 • BREAK GLASS',
+        title: 'AI Anomaly Escalation Path',
+        desc: 'Simulated Level 5 Integrity Breach where Steward AI detects an unresolvable HSM state transition, isolating the enclave and escalating cryptographic sign-off.',
+        metrics: ['Level 5 Containment', 'HSM State Lock', 'Zero Lateral Spread'],
+        steps: [
+          { label: '01. HSM Anomaly Detected', status: 'CRITICAL', color: 'text-rose-400' },
+          { label: '02. Root Enclave 0x7E2...4A Isolated', status: 'AIR-GAPPED', color: 'text-amber-300' },
+          { label: '03. First Truth Ledger State', status: 'IMMUTABLE', color: 'text-emerald' },
+        ],
+        url: '../screens/c0d5935fff624d8e89015a30c9270458/index.html',
+        icon: 'crisis_alert',
+      },
+      {
+        badge: 'PROTOCOL 8.2 • M-OF-N MULTISIG',
+        title: 'Air-Gap Update Ceremony Protocol',
+        desc: 'The most secure operational ceremony in Verum Prime: patching the First Truth via physical hardware key shards without ever touching a traditional network.',
+        metrics: ['M-of-N Physical Quorum', 'Zero Network Exposure', 'Deterministic Hash'],
+        steps: [
+          { label: '01. Hardware Shard Quorum (3/5)', status: 'VERIFIED', color: 'text-emerald' },
+          { label: '02. Offline PQC Patch Digest', status: 'SIGNED', color: 'text-primary' },
+          { label: '03. First Truth Commit', status: 'SEALED', color: 'text-emerald' },
+        ],
+        url: '../screens/f2896af9985a435da21943f046a9e36e/index.html',
+        icon: 'usb',
+      },
+      {
+        badge: 'PROTOCOL 8.3 • HOT-SWAP',
+        title: 'Autonomous Hardware Failover Protocol',
+        desc: 'Steward AI orchestrates a zero-downtime hot-swap from failing primary NODE_01 to a verified standby enclave while preserving absolute ledger continuity.',
+        metrics: ['< 12ms Cutover', 'Zero Dropped Tx', 'Auto-Attested'],
+        steps: [
+          { label: '01. NODE_01 Thermal/HSM Fault', status: 'DETECTED', color: 'text-rose-400' },
+          { label: '02. Standby Enclave Attestation', status: 'VALID', color: 'text-primary' },
+          { label: '03. Hot-Swap Cutover', status: '11.4ms', color: 'text-emerald' },
+        ],
+        url: '../screens/77efd46835684cb0bf605b958a8dbdd7/index.html',
+        icon: 'swap_horiz',
+      },
+    ];
+
+    const onboardStages = [
+      {
+        step: '01',
+        title: 'Identity Verification',
+        desc: 'Corporate legal entity attestation, sovereign registry verification, and executive cryptographic identity binding.',
+        url: '../screens/37ccf64c4dc24d098bf71461c271393b/index.html',
+      },
+      {
+        step: '02',
+        title: 'Compliance & KYC',
+        desc: 'Automated AML/KYC screening, jurisdictional rule mapping, and zero-knowledge regulatory compliance proofs.',
+        url: '../screens/6a8386b708c84052bfd32f6c10ada153/index.html',
+      },
+      {
+        step: '03',
+        title: 'Technical Node Integration',
+        desc: 'Dedicated HSM enclave provisioning, GPS coordinate binding, and post-quantum mesh peering.',
+        url: '../screens/c863b994a5f44836850ab7cd853c0620/index.html',
+      },
+      {
+        step: '04',
+        title: 'Cryptographic Ceremony',
+        desc: 'Distributed key generation (DKG) and hardware-backed PQC root key ceremony.',
+        url: '../screens/0ba62afdd65d47e49c95da8c08bd1431/index.html',
+      },
+      {
+        step: '05',
+        title: 'Final Review & Approval',
+        desc: 'Consolidated cryptographic checkpoint authorizing the institution into the live Verum Prime First Truth.',
+        url: '../screens/075b9247bace4e5faa0da549c623c5e6/index.html',
+      },
+    ];
+
+    const allScreens = [
+      { cat: 'Command', title: 'Infrastructure Command Center', url: '../screens/e85d7790d8124a65a4db116935c16af0/index.html' },
+      { cat: 'Command', title: 'Unified Ecosystem Command', url: '../screens/4c051295d33e4cbeba3fe514a2dbbfcb/index.html' },
+      { cat: 'Steward AI', title: 'Neural Observation Deck', url: '../screens/b224a42fe3d640059d5d814b0efb70ea/index.html' },
+      { cat: 'Steward AI', title: 'Training Pipeline Provenance', url: '../screens/fda5b9409b6e494ebddae85b4aa23cf8/index.html' },
+      { cat: 'Protocols', title: 'AI Anomaly Escalation Path', url: '../screens/c0d5935fff624d8e89015a30c9270458/index.html' },
+      { cat: 'Protocols', title: 'Air-Gap Update Ceremony', url: '../screens/f2896af9985a435da21943f046a9e36e/index.html' },
+      { cat: 'Protocols', title: 'Autonomous Hardware Failover', url: '../screens/77efd46835684cb0bf605b958a8dbdd7/index.html' },
+      { cat: 'Protocols', title: 'Active Zeroization Alert', url: '../screens/f8bddab48aab458bb6e36f13a38ebdc3/index.html' },
+      { cat: 'Audit', title: 'Global Ledger Audit Explorer', url: '../screens/f18aaad947dc4ff08d4da0d6390f3a52/index.html' },
+      { cat: 'Onboarding', title: '1. Identity Verification', url: '../screens/37ccf64c4dc24d098bf71461c271393b/index.html' },
+      { cat: 'Onboarding', title: '2. Compliance & KYC', url: '../screens/6a8386b708c84052bfd32f6c10ada153/index.html' },
+      { cat: 'Onboarding', title: '3. Technical Node Integration', url: '../screens/c863b994a5f44836850ab7cd853c0620/index.html' },
+      { cat: 'Onboarding', title: '4. Cryptographic Ceremony', url: '../screens/0ba62afdd65d47e49c95da8c08bd1431/index.html' },
+      { cat: 'Onboarding', title: '5. Final Review & Approval', url: '../screens/075b9247bace4e5faa0da549c623c5e6/index.html' },
+    ];
+
+    function renderChrome() {
+      const nav = document.getElementById('chapterNav');
+      const dots = document.getElementById('progressDots');
+      nav.innerHTML = slides.map((s, i) => `
+        <button onclick="goToSlide(${i})" class="px-2.5 py-1 rounded-md text-[11px] font-mono whitespace-nowrap transition ${i === current ? 'bg-primary/20 text-primary border border-primary/40 font-semibold' : 'text-slate-400 hover:text-white'}">
+          ${String(i + 1).padStart(2, '0')} ${s.dataset.title}
+        </button>
+      `).join('');
+      dots.innerHTML = slides.map((_, i) => `
+        <button onclick="goToSlide(${i})" class="h-1.5 rounded-full transition-all ${i === current ? 'w-6 bg-primary' : 'w-1.5 bg-slate-600 hover:bg-slate-400'}"></button>
+      `).join('');
+      document.getElementById('slideNum').textContent = String(current + 1).padStart(2, '0');
+    }
+
+    function goToSlide(idx) {
+      slides[current].classList.remove('active');
+      current = (idx + slides.length) % slides.length;
+      slides[current].classList.add('active');
+      renderChrome();
+    }
+    function nextSlide() { goToSlide(current + 1); }
+    function prevSlide() { goToSlide(current - 1); }
+
+    function toggleAutoplay() {
+      const icon = document.getElementById('autoplayIcon');
+      const label = document.getElementById('autoplayLabel');
+      if (autoplayTimer) {
+        clearInterval(autoplayTimer);
+        autoplayTimer = null;
+        icon.textContent = 'play_arrow';
+        label.textContent = 'AUTO';
+      } else {
+        autoplayTimer = setInterval(nextSlide, 6500);
+        icon.textContent = 'pause';
+        label.textContent = 'PLAYING';
+      }
+    }
+
+    function selectProtocol(idx) {
+      const tabs = document.querySelectorAll('.proto-tab');
+      tabs.forEach((t, i) => {
+        t.className = i === idx
+          ? 'proto-tab px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-primary text-black'
+          : 'proto-tab px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-surface border border-border text-slate-300 hover:border-primary/40';
+      });
+      const p = protocols[idx];
+      document.getElementById('protocolPanel').innerHTML = `
+        <div class="col-span-7 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded bg-primary/15 border border-primary/30 text-primary font-mono text-xs">
+            <span class="material-symbols-outlined text-[16px]">${p.icon}</span>
+            ${p.badge}
+          </div>
+          <h3 class="text-2xl font-bold text-white">${p.title}</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">${p.desc}</p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            ${p.metrics.map(m => `<span class="px-3 py-1 rounded-md bg-[#0a0e17] border border-border font-mono text-xs text-emerald">${m}</span>`).join('')}
+          </div>
+        </div>
+        <div class="col-span-5 bg-[#0a0e17]/85 rounded-xl p-6 border border-border flex flex-col justify-between h-full">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs text-slate-400 uppercase">Live Protocol Sequence</span>
+              <span class="w-2 h-2 rounded-full bg-emerald pulse-dot"></span>
+            </div>
+            <div class="space-y-2 font-mono text-xs">
+              ${p.steps.map(st => `
+                <div class="flex items-center justify-between p-2 rounded bg-surface/80 border border-border/70">
+                  <span class="text-slate-200">${st.label}</span>
+                  <span class="${st.color} font-bold">${st.status}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <button onclick="openPreview('${p.url}', '${p.title}')" class="w-full mt-5 py-2.5 rounded-lg bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary font-mono text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <span class="material-symbols-outlined text-[16px]">open_in_full</span>
+            LAUNCH ${p.title.toUpperCase()}
+          </button>
+        </div>
+      `;
+    }
+
+    function selectOnboard(idx) {
+      const stepsEl = document.getElementById('onboardSteps');
+      stepsEl.innerHTML = onboardStages.map((s, i) => `
+        <button onclick="selectOnboard(${i})" class="text-left p-4 rounded-xl border transition ${i === idx ? 'bg-primary/15 border-primary glow-cyan' : 'glass hover:border-primary/40'}">
+          <div class="font-mono text-xs ${i === idx ? 'text-primary font-bold' : 'text-slate-400'}">STEP ${s.step}</div>
+          <div class="text-sm font-semibold text-white mt-1 leading-snug">${s.title}</div>
+        </button>
+      `).join('');
+
+      const active = onboardStages[idx];
+      document.getElementById('onboardDetail').innerHTML = `
+        <div class="space-y-2 max-w-2xl">
+          <div class="font-mono text-xs text-primary uppercase">Stage ${active.step} of 05 • Institutional Portal</div>
+          <h3 class="text-2xl font-bold text-white">${active.title}</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">${active.desc}</p>
+        </div>
+        <button onclick="openPreview('${active.url}', 'Onboarding: ${active.title}')" class="shrink-0 px-5 py-3 rounded-lg bg-primary text-black font-mono text-xs font-bold flex items-center gap-2 hover:bg-[#74f5ff] transition">
+          <span class="material-symbols-outlined text-[17px]">open_in_full</span>
+          INSPECT STAGE ${active.step}
+        </button>
+      `;
+    }
+
+    function renderMatrix() {
+      document.getElementById('matrixGrid').innerHTML = allScreens.map(s => `
+        <button onclick="openPreview('${s.url}', '${s.title}')" class="glass hover:border-primary/60 rounded-xl p-3.5 text-left transition group flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-mono text-[10px] uppercase tracking-wider text-primary">${s.cat}</span>
+            <span class="material-symbols-outlined text-[15px] text-slate-500 group-hover:text-primary transition">open_in_new</span>
+          </div>
+          <div class="text-xs font-semibold text-white leading-snug">${s.title}</div>
+        </button>
+      `).join('');
+    }
+
+    const screenSpecs = {
+      'AI Anomaly Escalation Path': {
+        badge: 'PROTOCOL V.8.5 // EMERGENCY MODE',
+        accent: 'rose',
+        kpis: [
+          { label: 'Root Enclave', value: '0x7E2...4A', color: 'text-primary' },
+          { label: 'Ledger State', value: 'IMMUTABLE [VERIFIED]', color: 'text-emerald' },
+          { label: 'Node Status', value: 'AIR-GAPPED [ISOLATED]', color: 'text-rose-400' },
+          { label: 'Breach Severity', value: 'LEVEL 5 BREAK GLASS', color: 'text-amber-300' },
+        ],
+        logs: [
+          '[09:12:01.04] Steward AI detected anomalous HSM state transition on ENCLAVE_04',
+          '[09:12:01.06] Automated containment triggered: lateral mesh links severed',
+          '[09:12:01.09] First Truth ledger snapshot sealed (Merkle Root 0x88f1...c9e2)',
+          '[09:12:01.15] Escalating cryptographic override to M-of-N Governance Quorum',
+        ],
+        actionLabel: 'TRIGGER QUORUM LOCKDOWN',
+        actionResult: 'SYSTEM LOCKDOWN CONFIRMED — ENCLAVE_04 QUARANTINED',
+      },
+      'Air-Gap Update Ceremony Protocol': {
+        badge: 'PROTOCOL V.8.2 // M-OF-N MULTISIG',
+        accent: 'primary',
+        kpis: [
+          { label: 'Quorum Status', value: '3 OF 5 SHARDS', color: 'text-emerald' },
+          { label: 'Network Interface', value: 'PHYSICALLY SEVERED', color: 'text-primary' },
+          { label: 'Patch Digest', value: 'SHA3-512 VERIFIED', color: 'text-emerald' },
+          { label: 'Ceremony State', value: 'READY TO SEAL', color: 'text-amber-300' },
+        ],
+        logs: [
+          '[CEREMONY] Hardware Key Shard #1 (Custodian Alpha) verified',
+          '[CEREMONY] Hardware Key Shard #2 (Custodian Beta) verified',
+          '[CEREMONY] Hardware Key Shard #3 (Steward Root) verified',
+          '[CEREMONY] Deterministic PQC firmware image staged for offline commit',
+        ],
+        actionLabel: 'COMMIT AIR-GAP PATCH',
+        actionResult: 'FIRST TRUTH PATCH SEALED — ZERO NETWORK EXPOSURE',
+      },
+      'Autonomous Hardware Failover Protocol': {
+        badge: 'PROTOCOL V.8.3 // HOT-SWAP',
+        accent: 'primary',
+        kpis: [
+          { label: 'Failing Primary', value: 'NODE_01 (ISOLATED)', color: 'text-rose-400' },
+          { label: 'Standby Enclave', value: 'NODE_02 (ACTIVE)', color: 'text-emerald' },
+          { label: 'Cutover Latency', value: '11.4 ms', color: 'text-primary' },
+          { label: 'Dropped Transactions', value: '0', color: 'text-emerald' },
+        ],
+        logs: [
+          '[FAILOVER] NODE_01 HSM voltage variance exceeded threshold',
+          '[FAILOVER] Steward AI pre-warmed standby enclave NODE_02',
+          '[FAILOVER] Cryptographic state handoff completed in 11.4ms',
+          '[FAILOVER] Global mesh consensus uninterrupted (99.9998%)',
+        ],
+        actionLabel: 'VERIFY STANDBY ATTESTATION',
+        actionResult: 'NODE_02 HARDWARE ATTESTATION 100% VERIFIED',
+      },
+    };
+
+    function openPreview(url, title) {
+      document.getElementById('previewTitle').textContent = title;
+      const spec = screenSpecs[title] || {
+        badge: 'VERUM PRIME // LIVE INTERFACE SIMULATION',
+        accent: 'primary',
+        kpis: [
+          { label: 'Module', value: title, color: 'text-primary' },
+          { label: 'PQC Layer', value: 'ML-KEM-1024 ACTIVE', color: 'text-emerald' },
+          { label: 'Enclave Trust', value: 'HARDWARE ATTESTED', color: 'text-emerald' },
+          { label: 'Ledger Sync', value: '99.9998%', color: 'text-white' },
+        ],
+        logs: [
+          `[INIT] Loaded ${title} telemetry stream`,
+          '[VERIFY] Post-quantum signature chain validated',
+          '[AUDIT] First Truth state anchored to immutable ledger',
+        ],
+        actionLabel: 'RUN INTEGRITY CHECK',
+        actionResult: `${title.toUpperCase()} — ALL CHECKS PASSED`,
+      };
+
+      document.getElementById('previewBadge').textContent = spec.badge;
+      document.getElementById('previewBody').innerHTML = `
+        <div class="max-w-5xl mx-auto space-y-6">
+          <div class="flex items-center justify-between border-b border-border pb-4">
+            <div>
+              <div class="font-mono text-xs text-primary uppercase tracking-wider">${spec.badge}</div>
+              <h3 class="text-2xl font-bold text-white mt-1">${title}</h3>
+            </div>
+            <button id="simActionBtn" onclick="runSimAction('${spec.actionResult.replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-lg bg-primary text-black font-mono text-xs font-bold hover:bg-[#74f5ff] transition">
+              ${spec.actionLabel}
+            </button>
+          </div>
+
+          <div id="simStatusBanner" class="hidden p-3 rounded-lg bg-emerald/15 border border-emerald/40 font-mono text-xs text-emerald"></div>
+
+          <div class="grid grid-cols-4 gap-4">
+            ${spec.kpis.map(k => `
+              <div class="p-4 rounded-xl bg-[#0a0e17] border border-border">
+                <div class="font-mono text-[10px] text-slate-400 uppercase">${k.label}</div>
+                <div class="font-mono text-sm font-bold ${k.color} mt-1">${k.value}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="p-5 rounded-xl bg-[#0a0e17] border border-border space-y-2.5">
+            <div class="font-mono text-xs text-slate-400 uppercase tracking-wider mb-2">Live Telemetry & Execution Stream</div>
+            ${spec.logs.map(l => `<div class="font-mono text-xs text-slate-200 p-2 rounded bg-surface/70 border border-border/50">${l}</div>`).join('')}
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('previewModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function runSimAction(msg) {
+      const banner = document.getElementById('simStatusBanner');
+      banner.textContent = '✓ ' + msg;
+      banner.classList.remove('hidden');
+    }
+
+    function closePreview() {
+      const modal = document.getElementById('previewModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePreview();
+      if (e.key === 'ArrowRight') nextSlide();
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+
+    renderChrome();
+    selectProtocol(0);
+    selectOnboard(0);
+    renderMatrix();
+  </script>
+
+
+</body></html>

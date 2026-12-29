@@ -1,0 +1,6 @@
+{
+  "name": "Verum Prime",
+  "description": "Interactive project slideshow and operational screen simulator for Verum Prime, a quantum-resistant immutable financial ecosystem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
