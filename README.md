@@ -79,7 +79,7 @@ npm run preview
 ## GitHub Pages
 
 The included **Deploy presentation to GitHub Pages** workflow publishes
-`dist/` automatically when changes are pushed to `urban-barnacle`.
+`dist/` automatically when changes are pushed to `main`.
 
 In repository settings, open **Pages**, set **Source** to **GitHub Actions**, then
 run the workflow once. Future pushes to `main`, `master`, or `urban-barnacle`
